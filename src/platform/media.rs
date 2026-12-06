@@ -68,11 +68,14 @@ pub fn spawn(player: Player, on_event: impl Fn(MediaEvent) + Send + Sync + 'stat
             } else {
                 (t.duration_ms > 0).then(|| Duration::from_millis(t.duration_ms))
             };
+            // `Track::cover` — это голый URI без схемы, его нельзя отдать системе.
+            // cover_url собирает полноценный https-адрес нужного размера.
+            let cover = t.cover_url(400);
             let _ = controls.set_metadata(MediaMetadata {
                 title: Some(t.title.as_str()),
                 artist: Some(t.artists.as_str()),
                 album: Some(t.album_title.as_str()),
-                cover_url: t.cover.as_deref(),
+                cover_url: cover.as_deref(),
                 duration,
             });
             let progress = Some(MediaPosition(Duration::from_secs_f32(s.position.max(0.0))));
