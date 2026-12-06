@@ -73,6 +73,14 @@ futures-lite = "2"
 # Токен в связке ключей (GNOME Keyring, KWallet) через тот же zbus.
 secret-service = { version = "5.2", default-features = false, features = ["rt-async-io-crypto-rust"] }
 
+# macOS: буфер обмена через NSPasteboard. Нативное окно, MPRIS/SMTC и трей не нужны —
+# их заменяют Dock и системные жесты.
+[target.'cfg(target_os = "macos")'.dependencies]
+arboard = { version = "3.7", default-features = false, features = ["image-data"] }
+# Токен в связке ключей macOS (Security.framework): аналог DPAPI на Windows и
+# Secret Service на Linux.
+security-framework = "3"
+
 [build-dependencies]
 slint-build = "1.19"
 

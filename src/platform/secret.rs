@@ -142,9 +142,33 @@ mod keyring {
     }
 }
 
+/// macOS: связка ключей через Security.framework. Токен не попадает в config.json и
+/// не светится в аргументах процессов, как было бы с утилитой `security`.
+#[cfg(target_os = "macos")]
+mod keychain {
+    const SERVICE: &str = "yamusic-rs";
+
+    pub fn store(name: &str, secret: &str) -> bool {
+        security_framework::passwords::set_generic_password(SERVICE, name, secret.as_bytes()).is_ok()
+    }
+
+    pub fn load(name: &str) -> Option<String> {
+        let bytes = security_framework::passwords::get_generic_password(SERVICE, name).ok()?;
+        String::from_utf8(bytes).ok()
+    }
+
+    pub fn remove(name: &str) {
+        let _ = security_framework::passwords::delete_generic_password(SERVICE, name);
+    }
+}
+
 /// Префикс в config.json: секрет лежит в связке ключей, а не рядом.
 #[cfg(target_os = "linux")]
 const IN_KEYRING: &str = "keyring:";
+
+/// Префикс в config.json: секрет лежит в связке ключей macOS.
+#[cfg(target_os = "macos")]
+const IN_KEYCHAIN: &str = "keychain:";
 
 /// Спрятать секрет для хранения в конфиге. `name` различает секреты в связке ключей Linux,
 /// DPAPI на Windows он не нужен. None — спрятать негде.
@@ -158,8 +182,12 @@ pub fn seal(name: &str, plain: &str) -> Option<String> {
     {
         keyring::store(name, plain).then(|| format!("{IN_KEYRING}{name}"))
     }
+    #[cfg(target_os = "macos")]
+    {
+        keychain::store(name, plain).then(|| format!("{IN_KEYCHAIN}{name}"))
+    }
     // Android: config.json и так лежит в личной папке приложения, другим приложениям её не прочесть.
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         let _ = (name, plain);
         None
@@ -177,7 +205,11 @@ pub fn open(sealed: &str) -> Option<String> {
     {
         keyring::load(sealed.trim().strip_prefix(IN_KEYRING)?)
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        keychain::load(sealed.trim().strip_prefix(IN_KEYCHAIN)?)
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         let _ = sealed;
         None
@@ -188,7 +220,9 @@ pub fn open(sealed: &str) -> Option<String> {
 pub fn forget(name: &str) {
     #[cfg(target_os = "linux")]
     keyring::remove(name);
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    keychain::remove(name);
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     let _ = name;
 }
 
