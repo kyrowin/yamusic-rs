@@ -23,8 +23,44 @@ pub fn created(w: &slint::Window) -> bool {
     w.with_winit_window(|_| ()).is_some()
 }
 
-/// Значок окна на macOS не используется: он берётся из бандла и живёт в Dock.
-pub fn prepare(_w: &slint::Window) {}
+/// Настроить нативное окно: прозрачный тайтлбар и контент под ним.
+///
+/// Без этого над приложением висит серая полоса системного заголовка. winit умеет
+/// это только через билдер окна, а окно создаёт Slint, поэтому обращаемся к NSWindow
+/// напрямую: `titlebarAppearsTransparent` + `fullSizeContentView` дают ровно тот вид,
+/// что у официального клиента — «светофор» лежит поверх своего фона, а полоса под
+/// заголовок зарезервирована в UI (`top: 32px`).
+pub fn prepare(w: &slint::Window) {
+    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    let view = w
+        .with_winit_window(|win| {
+            win.window_handle().ok().and_then(|h| match h.as_raw() {
+                RawWindowHandle::AppKit(a) => Some(a.ns_view.as_ptr() as usize),
+                _ => None,
+            })
+        })
+        .flatten();
+    let Some(view) = view else { return };
+    // Правку NSWindow откладываем на следующий оборот главной очереди: сделанная внутри
+    // обработчика событий winit, она порождает вложенное событие и winit падает с
+    // «tried to handle event while another event is currently being handled».
+    dispatch::Queue::main().exec_async(move || unsafe {
+        use objc::runtime::Object;
+        use objc::{msg_send, sel, sel_impl};
+        let view = view as *mut Object;
+        let window: *mut Object = msg_send![view, window];
+        if window.is_null() {
+            return;
+        }
+        let _: () = msg_send![window, setTitlebarAppearsTransparent: true];
+        // Отдельного setFullSizeContentView: у NSWindow нет — это бит в styleMask
+        // (NSWindowStyleMaskFullSizeContentView = 1 << 15).
+        let mask: u64 = msg_send![window, styleMask];
+        let _: () = msg_send![window, setStyleMask: mask | (1u64 << 15)];
+        // NSWindowTitleHidden: заголовок не нужен, приложение и так подписано в Dock.
+        let _: () = msg_send![window, setTitleVisibility: 1i64];
+    });
+}
 
 pub fn minimize(w: &slint::Window) {
     w.set_minimized(true);

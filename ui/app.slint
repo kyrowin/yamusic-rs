@@ -87,7 +87,10 @@ component ResizeEdge inherits TouchArea {
 
 export component AppWindow inherits Window {
     title: App.app-name;
-    no-frame: true;
+    // macOS: родная рамка окна с «светофором» вместо нарисованных кнопок Windows.
+    // Выставляется из Rust до показа окна (src/gui/mod.rs).
+    in property <bool> native-frame: false;
+    no-frame: !root.native-frame;
     always-on-top: App.mini;
     preferred-width: 1280px;
     preferred-height: 800px;
@@ -107,6 +110,8 @@ export component AppWindow inherits Window {
     changed shown-page => { if App.classic { Classic.close-pages(); } }
     changed shown-list => { if App.classic { Classic.close-pages(); } }
     property <length> pad: 8px;
+    // Полоса заголовка: у окон без рамки её рисует само приложение, у нативной рамки
+    // она остаётся пустой — под «светофор», который лежит поверх контента.
     property <length> top: 32px;
     // 204 или 72 в свёрнутом виде, переход 150 мс, как у оригинала.
     property <length> navbar-w: App.nav-collapsed ? 72px : 204px;
@@ -470,7 +475,7 @@ export component AppWindow inherits Window {
     }
 
     // Перетаскивание окна за полосу заголовка.
-    TouchArea {
+    if !root.native-frame: TouchArea {
         x: App.classic && (App.can-back || App.fullscreen || Classic.page-open) ? Classic.pane-compact : App.fullscreen || App.classic ? 0px : content.x;
         y: 0;
         width: parent.width - self.x - 4 * 46px;
@@ -487,7 +492,7 @@ export component AppWindow inherits Window {
         double-clicked => { App.toggle-maximize(); }
     }
 
-    HorizontalLayout {
+    if !root.native-frame: HorizontalLayout {
         x: parent.width - (App.classic ? 3 : 4) * 46px;
         y: 0;
         height: 32px;
@@ -497,13 +502,13 @@ export component AppWindow inherits Window {
         CaptionButton { kind: 2; over: classic-over; clicked => { App.close(); } }
     }
 
-    if !App.maximized: ResizeEdge { dir: 0; x: 8px; y: 0; width: parent.width - 16px - 4 * 46px; height: 4px; }
-    if !App.maximized: ResizeEdge { dir: 4; x: 8px; y: parent.height - 4px; width: parent.width - 16px; height: 4px; }
-    if !App.maximized: ResizeEdge { dir: 6; x: 0; y: 8px; width: 4px; height: parent.height - 16px; }
-    if !App.maximized: ResizeEdge { dir: 2; x: parent.width - 4px; y: 32px; width: 4px; height: parent.height - 40px; }
-    if !App.maximized: ResizeEdge { dir: 7; x: 0; y: 0; width: 8px; height: 8px; }
-    if !App.maximized: ResizeEdge { dir: 5; x: 0; y: parent.height - 8px; width: 8px; height: 8px; }
-    if !App.maximized: ResizeEdge { dir: 3; x: parent.width - 8px; y: parent.height - 8px; width: 8px; height: 8px; }
+    if !App.maximized && !root.native-frame: ResizeEdge { dir: 0; x: 8px; y: 0; width: parent.width - 16px - 4 * 46px; height: 4px; }
+    if !App.maximized && !root.native-frame: ResizeEdge { dir: 4; x: 8px; y: parent.height - 4px; width: parent.width - 16px; height: 4px; }
+    if !App.maximized && !root.native-frame: ResizeEdge { dir: 6; x: 0; y: 8px; width: 4px; height: parent.height - 16px; }
+    if !App.maximized && !root.native-frame: ResizeEdge { dir: 2; x: parent.width - 4px; y: 32px; width: 4px; height: parent.height - 40px; }
+    if !App.maximized && !root.native-frame: ResizeEdge { dir: 7; x: 0; y: 0; width: 8px; height: 8px; }
+    if !App.maximized && !root.native-frame: ResizeEdge { dir: 5; x: 0; y: parent.height - 8px; width: 8px; height: 8px; }
+    if !App.maximized && !root.native-frame: ResizeEdge { dir: 3; x: parent.width - 8px; y: parent.height - 8px; width: 8px; height: 8px; }
 
     // Уведомление, как BaseNotification: полупрозрачная плашка, обложка 40 и текст.
     // Въезд и уход — переход Slide из react-toastify (`Toastify--animate` 0,7 с, кривая ease):

@@ -171,6 +171,10 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     }
 
     let ui = AppWindow::new()?;
+    // macOS: родная рамка окна с «светофором» вместо нарисованных кнопок Windows.
+    // Свой заголовок и края для ресайза тогда не нужны — их скрывает сам UI.
+    #[cfg(target_os = "macos")]
+    ui.set_native_frame(true);
     ui.global::<Theme>().set_dark(dark || cfg.skin != "classic");
     let lite = cfg.mode == "lite";
     apply_mode(&ui, lite);

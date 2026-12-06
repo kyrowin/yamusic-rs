@@ -69,6 +69,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>11.0</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.music</string>
+    <key>NSQuitAlwaysKeepsWindows</key>
+    <false/>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSSupportsAutomaticGraphicsSwitching</key>

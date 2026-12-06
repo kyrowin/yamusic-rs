@@ -1,6 +1,8 @@
 //! Системный слой десктопа: ОС, хранение токена, SMTC/MPRIS, трей, панель задач и Discord.
 
 pub mod discord;
+#[cfg(target_os = "macos")]
+pub mod media;
 #[cfg(target_os = "linux")]
 pub mod mpris;
 pub mod secret;
@@ -129,4 +131,6 @@ pub fn install_media(player: &Player, on_event: impl Fn(MediaEvent) + Send + Syn
         };
         on_event(ev);
     });
+    #[cfg(target_os = "macos")]
+    media::spawn(player.clone(), on_event);
 }

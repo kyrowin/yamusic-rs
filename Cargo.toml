@@ -80,6 +80,14 @@ arboard = { version = "3.7", default-features = false, features = ["image-data"]
 # Токен в связке ключей macOS (Security.framework): аналог DPAPI на Windows и
 # Secret Service на Linux.
 security-framework = "3"
+# Системное «Сейчас играет» и медиа-клавиши: MPNowPlayingInfoCenter + MPRemoteCommandCenter.
+# dbus нужен только Linux-бэкенду souvlaki, поэтому фичи по умолчанию выключены.
+souvlaki = { version = "0.9", default-features = false }
+# Доступ к NSWindow: прозрачный тайтлбар и контент под ним (winit даёт это только
+# через билдер, а окно создаёт Slint).
+objc = "0.2"
+# Главная очередь: правку NSWindow нельзя делать внутри обработчика событий winit.
+dispatch = "0.2"
 
 [build-dependencies]
 slint-build = "1.19"
