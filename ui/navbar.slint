@@ -22,7 +22,8 @@ component NavLink inherits Rectangle {
         colorize: selected || ta.has-hover ? Theme.controls-color-primary-text-enabled-variant : Theme.controls-color-primary-text-enabled;
         animate colorize { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
     }
-    if !App.nav-collapsed: Text {
+    // Ширина пункта решает, влезут ли подписи: автосжатие на узком окне тоже прячет их.
+    if !App.nav-collapsed && root.width > 100px: Text {
         x: 48px;
         text: root.text;
         font-size: Theme.font-size-label-m;
@@ -35,7 +36,8 @@ component NavLink inherits Rectangle {
         clicked => { App.navigate(page); }
     }
     // В свёрнутой панели подпись видна только подсказкой.
-    property <bool> tip-hot: App.nav-collapsed && ta.has-hover;
+    property <bool> compact: App.nav-collapsed || root.width <= 100px;
+    property <bool> tip-hot: root.compact && ta.has-hover;
     changed tip-hot => {
         if self.tip-hot {
             App.tip = root.text;
@@ -50,7 +52,7 @@ component NavLink inherits Rectangle {
 
 // Навбар — сам TouchArea: так известно, что курсор над ним, и видна кнопка «Свернуть сайдбар».
 export component Navbar inherits TouchArea {
-    property <bool> c: App.nav-collapsed;
+    property <bool> c: App.nav-collapsed || root.width < 100px;
     Image {
         x: 12px;
         y: 12px;

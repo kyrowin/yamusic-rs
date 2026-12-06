@@ -94,7 +94,8 @@ export component AppWindow inherits Window {
     always-on-top: App.mini;
     preferred-width: 1280px;
     preferred-height: 800px;
-    min-width: App.mini ? (App.classic ? 150px : 320px) : 960px;
+    // 720 — порог компактной раскладки: навбар и колесо уже скрыты, окно можно ужать.
+    min-width: App.mini ? (App.classic ? 150px : 320px) : 720px;
     min-height: App.mini ? (App.classic ? 150px : 88px) : 640px;
     // Мини-режим классики не больше 500; 32000 — без предела (у X11 он 32767).
     max-width: App.mini && App.classic ? 500px : 32000px;
@@ -113,8 +114,11 @@ export component AppWindow inherits Window {
     // Полоса заголовка: у окон без рамки её рисует само приложение, у нативной рамки
     // она остаётся пустой — под «светофор», который лежит поверх контента.
     property <length> top: 32px;
+    // Адаптив по ширине окна: сначала навбар сворачивается в иконки, потом прячется совсем.
+    property <bool> nav-compact: root.width < 960px;
+    property <bool> nav-hidden: root.width < 760px;
     // 204 или 72 в свёрнутом виде, переход 150 мс, как у оригинала.
-    property <length> navbar-w: App.nav-collapsed ? 72px : 204px;
+    property <length> navbar-w: root.nav-hidden ? 0px : (App.nav-collapsed || root.nav-compact) ? 72px : 204px;
     animate navbar-w { duration: App.motion ? 150ms : 0ms; easing: ease-in-out; }
     property <length> gap: Theme.spacer-size-m;
     property <length> pad-r: 12px;
@@ -150,7 +154,7 @@ export component AppWindow inherits Window {
         height: parent.height;
     }
 
-    if !App.classic: Navbar {
+    if !App.classic && !root.nav-hidden: Navbar {
         x: pad;
         y: top - 16px;
         width: navbar-w;
@@ -158,9 +162,10 @@ export component AppWindow inherits Window {
     }
 
     content := Rectangle {
-        x: App.classic ? classic-pane : pad + navbar-w + gap;
+        x: App.classic ? classic-pane : pad + navbar-w + (root.nav-hidden ? 0px : gap);
         y: App.classic ? classic-top : new-vibe ? 20px : top;
-        width: parent.width - self.x - (App.classic ? 0 : pad-r);
+        // Без навбара отступ справа равен левому, иначе контент съезжает влево.
+        width: parent.width - self.x - (App.classic ? 0 : (root.nav-hidden ? pad : pad-r));
         height: App.classic ? parent.height - self.y - Classic.player-h
             : new-vibe ? parent.height - 20px : parent.height - top - pad-r - (bar-h > 0 ? bar-h + gap : 0px);
         border-radius: new-vibe || App.classic ? 0 : Theme.radius-size-xl;
