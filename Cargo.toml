@@ -73,6 +73,13 @@ futures-lite = "2"
 # Токен в связке ключей (GNOME Keyring, KWallet) через тот же zbus.
 secret-service = { version = "5.2", default-features = false, features = ["rt-async-io-crypto-rust"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+arboard = { version = "3.7", default-features = false, features = ["image-data"] }
+security-framework = "3"
+souvlaki = { version = "0.9", default-features = false }
+objc = "0.2"
+dispatch = "0.2"
+
 [build-dependencies]
 slint-build = "1.19"
 
