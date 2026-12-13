@@ -171,10 +171,6 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     }
 
     let ui = AppWindow::new()?;
-    // macOS: родная рамка окна с «светофором» вместо нарисованных кнопок Windows.
-    // Свой заголовок и края для ресайза тогда не нужны — их скрывает сам UI.
-    #[cfg(target_os = "macos")]
-    ui.set_native_frame(true);
     ui.global::<Theme>().set_dark(dark || cfg.skin != "classic");
     let lite = cfg.mode == "lite";
     apply_mode(&ui, lite);
@@ -213,6 +209,7 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_hide_nav_concerts(cfg.hide_nav_concerts);
     app.set_hide_nav_nonmusic(cfg.hide_nav_nonmusic);
     app.set_classic(cfg.skin == "classic");
+    app.set_system_frame(cfg.system_frame);
     yamusic_core::api::CLASSIC.store(cfg.skin == "classic", Ordering::Relaxed);
 
     let platform = PlatformHandles::spawn(&player, cfg.discord_enabled, cfg.discord_app_id.clone());
