@@ -122,7 +122,7 @@ impl Default for Config {
             hide_nav_nonmusic: false,
             mode: "smooth".into(),
             skin: "modern".into(),
-            system_frame: false,
+            system_frame: cfg!(target_os = "macos"),
             download_dir: String::new(),
             download_flac: false,
             log_volume: false,
@@ -369,7 +369,6 @@ pub fn now_secs() -> u64 {
         .map(|d| d.as_secs())
         .unwrap_or(0)
 }
-
 
 #[cfg(test)]
 #[test]
