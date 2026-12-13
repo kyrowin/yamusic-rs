@@ -774,6 +774,12 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
                 ww.set_min_inner_size(Some(LogicalSize::new(960.0, 640.0)));
             });
             sync_titlebar(&ui);
+            // macOS: здесь рамка включается в обход sync_decorations, поэтому прозрачный
+            // тайтлбар надо вернуть отдельно — иначе сверху появляется серая полоса.
+            #[cfg(target_os = "macos")]
+            if app.get_system_frame() {
+                sys::prepare(ui.window());
+            }
             match pl.normal.take() {
                 Some((pos, size, max)) => {
                     w.set_size(if max { pl.restored.get().unwrap_or(size) } else { size });
