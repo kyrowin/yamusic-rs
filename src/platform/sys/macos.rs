@@ -2,6 +2,11 @@
 //! диалоги и настройки — через osascript и defaults, автозапуск — через LaunchAgent.
 //! Трея нет, поэтому закрытие окна закрывает приложение.
 
+// `msg_send!` из objc раскрывается с `cfg(cargo-clippy)`, которого нет в наборе
+// check-cfg нашего крейта. Без этого clippy с `-D warnings` (так его гоняет CI проекта)
+// падает на каждом вызове. Разрешаем только в этом модуле.
+#![allow(unexpected_cfgs)]
+
 use slint::winit_030::WinitWindowAccessor;
 use std::io::Read;
 use std::os::unix::net::{UnixListener, UnixStream};
