@@ -109,6 +109,10 @@ pub(super) fn sync_decorations(ui: &AppWindow) {
     let app = ui.global::<App>();
     let on = app.get_system_frame() && !app.get_mini();
     ui.window().with_winit_window(|w| w.set_decorations(on));
+    #[cfg(target_os = "macos")]
+    if on {
+        sys::prepare(ui.window());
+    }
     sync_titlebar(ui);
 }
 
@@ -196,7 +200,6 @@ fn window_pos(w: &slint::Window) -> Option<slint::PhysicalPosition> {
     w.with_winit_window(|ww| ww.outer_position().ok()).flatten().map(|p| slint::PhysicalPosition::new(p.x, p.y))
 }
 
-
 pub(super) fn save_places(ui: &AppWindow, places: &Places) {
     let w = ui.window();
     if !sys::created(w) || w.is_minimized() {
@@ -262,7 +265,6 @@ pub(super) fn reveal(ui: &AppWindow) {
     finish_reveal(ui.as_weak(), first, 0);
 }
 
-
 /// Режим работы: анимации в интерфейсе и размер кэша глифов Skia.
 pub(super) fn apply_mode(ui: &AppWindow, lite: bool) {
     ui.global::<App>().set_motion(!lite);
@@ -270,7 +272,6 @@ pub(super) fn apply_mode(ui: &AppWindow, lite: bool) {
     // строки его вытесняют, и тогда весь текст растеризуется заново в каждом кадре.
     skia_safe::graphics::set_font_cache_limit(if lite { 2 << 20 } else { 16 << 20 });
 }
-
 
 /// Окно winit создаётся не сразу после `show()` (до запуска цикла событий и с OpenGL),
 /// поэтому масштаб и прочее применяются, когда окно появится.
@@ -291,7 +292,6 @@ fn finish_reveal(weak: slint::Weak<AppWindow>, first: bool, tries: u32) {
     sys::raise(ui.window());
     Timer::single_shot(Duration::from_millis(150), || with_ctx(|c| full_repaint(&c.ui())));
 }
-
 
 pub(super) fn notifier() -> Arc<dyn Fn() + Send + Sync> {
     let pending = Arc::new(AtomicBool::new(false));
@@ -370,7 +370,6 @@ fn check_updates(weak: &slint::Weak<AppWindow>) {
         app.set_update_status(status.into());
     });
 }
-
 
 /// «Проверить обновления» в настройках и в трее: спросить сейчас, даже если фоновая проверка
 /// выключена. У оригинала пункт трея (`desktop.check-for-updates`) так же зовёт `updater.check()`.
@@ -681,7 +680,6 @@ fn install_tray(ui: &AppWindow, player: &Player) {
     );
 }
 
-
 /// Привязать события окна, трей, системный медиаплеер и периодические таймеры.
 pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) -> Vec<Timer> {
     let app = ui.global::<App>();
@@ -768,6 +766,10 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
                 ww.set_min_inner_size(Some(LogicalSize::new(960.0, 640.0)));
             });
             sync_titlebar(&ui);
+            #[cfg(target_os = "macos")]
+            if app.get_system_frame() {
+                sys::prepare(ui.window());
+            }
             match pl.normal.take() {
                 Some((pos, size, max)) => {
                     w.set_size(if max { pl.restored.get().unwrap_or(size) } else { size });
