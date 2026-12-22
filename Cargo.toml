@@ -75,6 +75,13 @@ secret-service = { version = "5.2", default-features = false, features = ["rt-as
 # Системный трей StatusNotifierItem через тот же zbus 5 + async-io, без GTK.
 ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+arboard = { version = "3.7", default-features = false, features = ["image-data"] }
+security-framework = "3"
+souvlaki = { version = "0.9", default-features = false }
+objc = "0.2"
+dispatch = "0.2"
+
 [build-dependencies]
 slint-build = "1.19"
 
