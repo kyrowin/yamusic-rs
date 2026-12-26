@@ -138,6 +138,18 @@ Windows 11, Core i3-13100, 2560×1440 с масштабом 125%, окно 1280�
 [ya.ru/device](https://ya.ru/device). Музыка играет в фоне и управляется из шторки. Новую версию
 приложение предложит в профиле, APK ставится поверх с сохранением входа и настроек.
 
+### macOS
+
+Скачайте на странице [релизов этого форка](https://github.com/kyrowin/yamusic-rs/releases)
+`yamusic-rs-macos-arm64.dmg` для Apple Silicon или `yamusic-rs-macos-x86_64.dmg` для Intel.
+Откройте образ и перетащите «Яндекс Музыка RS» в «Программы». Сборки выходят без
+подписи Developer ID и нотариализации Apple. Контрольные суммы SHA-256 приложены к релизу.
+
+[GitHub Actions](https://github.com/kyrowin/yamusic-rs/actions/workflows/macos.yml) собирает
+оба образа при каждом обновлении `main`. Тег `macos-v<версия из Cargo.toml>` публикует
+их в релизе. Для локальной сборки выполните `cargo build --locked --release`, затем
+`tools/macos.sh --dmg`. Образ появится в `target/macos`.
+
 ## Где работает
 
 | Система | |
@@ -149,7 +161,7 @@ Windows 11, Core i3-13100, 2560×1440 с масштабом 125%, окно 1280�
 | Аврора ОС | Неофициальная сборка от [danilvoe](https://github.com/danilvoe/yamusic-rs/releases), мы её не проверяем. |
 | Windows на ARM | Должна работать через эмуляцию x64, не проверялась. |
 | Windows 7 и 8.1 | Не поддерживается: текущий Rust под них не собирает. |
-| macOS | Не планируется. |
+| macOS | Apple Silicon и Intel, сборки в релизах этого форка. |
 
 Шрифты и иконки RS берёт из установленного официального приложения, а если его нет — один раз
 скачивает с music.yandex.ru.

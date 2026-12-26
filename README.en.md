@@ -137,6 +137,18 @@ on your phone, allow installs from your browser or file manager and sign in with
 [ya.ru/device](https://ya.ru/device). Music keeps playing in the background and is controlled from
 the notification. New versions show up in the profile, the APK installs over the old one.
 
+### macOS
+
+Download `yamusic-rs-macos-arm64.dmg` for Apple Silicon or `yamusic-rs-macos-x86_64.dmg`
+for Intel from [this fork's releases](https://github.com/kyrowin/yamusic-rs/releases).
+Open the disk image and drag “Яндекс Музыка RS” to Applications. Builds ship without
+Apple Developer ID signing or notarization. Each release includes SHA-256 checksums.
+
+[GitHub Actions](https://github.com/kyrowin/yamusic-rs/actions/workflows/macos.yml) builds
+both images on every push to `main`. A `macos-v<version from Cargo.toml>` tag publishes
+a release. To build locally, run `cargo build --locked --release` followed by
+`tools/macos.sh --dmg`. The disk image appears in `target/macos`.
+
 ## Platforms
 
 | System | |
@@ -148,7 +160,7 @@ the notification. New versions show up in the profile, the APK installs over the
 | Aurora OS | Unofficial build by [danilvoe](https://github.com/danilvoe/yamusic-rs/releases), not tested by us. |
 | Windows on ARM | Should work through x64 emulation, not tested. |
 | Windows 7 and 8.1 | Not supported: current Rust doesn't build for them. |
-| macOS | Not planned. |
+| macOS | Apple Silicon and Intel, available from this fork's releases. |
 
 RS takes fonts and icons from the installed official app, or downloads them once from
 music.yandex.ru.

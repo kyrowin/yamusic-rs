@@ -8,35 +8,38 @@ BUNDLE_ID="ru.yamusic.rs"
 EXECUTABLE="yamusic-rs"
 OUT="target/macos"
 APP="$OUT/$APP_NAME.app"
-BIN="target/release/$EXECUTABLE"
+BIN="${CARGO_TARGET_DIR:-target}/release/$EXECUTABLE"
+
+if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--dmg" ]; }; then
+  echo "Использование: $0 [--dmg]" >&2
+  exit 2
+fi
 
 if [ ! -x "$BIN" ]; then
-  echo "Сначала соберите бинарник: cargo build --release" >&2
+  echo "Сначала соберите бинарник: cargo build --locked --release" >&2
   exit 1
 fi
+
+ARCH=$(lipo -archs "$BIN")
+case "$ARCH" in
+  arm64|x86_64) ;;
+  *) echo "Неподдерживаемая архитектура: $ARCH" >&2; exit 1 ;;
+esac
+MIN_OS=$(otool -l "$BIN" | awk '
+  $1 == "cmd" { legacy = ($2 == "LC_VERSION_MIN_MACOSX") }
+  $1 == "minos" || (legacy && $1 == "version") { version = $2 }
+  END { if (version == "") exit 1; print version }
+')
+
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 install -m755 "$BIN" "$APP/Contents/MacOS/$EXECUTABLE"
 
-SRC="packaging/icons/256.png"
-ICONSET="$(mktemp -d)/app.iconset"
-mkdir -p "$ICONSET"
-emit() { sips -z "$1" "$1" "$SRC" --out "$ICONSET/$2" >/dev/null 2>&1; }
-emit 16 icon_16x16.png
-emit 32 icon_16x16@2x.png
-emit 32 icon_32x32.png
-emit 64 icon_32x32@2x.png
-emit 128 icon_128x128.png
-emit 256 icon_128x128@2x.png
-emit 256 icon_256x256.png
-emit 512 icon_256x256@2x.png
-emit 512 icon_512x512.png
-emit 1024 icon_512x512@2x.png
-if ! iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/app.icns" 2>/dev/null; then
-  echo "предупреждение: значок собрать не удалось, бандл будет без иконки" >&2
-fi
-rm -rf "$(dirname "$ICONSET")"
+sips -s format icns packaging/icons/256.png --out "$APP/Contents/Resources/app.icns" >/dev/null
+install -m 644 LICENSE "$APP/Contents/Resources/LICENSE"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -60,7 +63,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleIconFile</key>
     <string>app.icns</string>
     <key>LSMinimumSystemVersion</key>
-    <string>11.0</string>
+    <string>$MIN_OS</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.music</string>
     <key>NSQuitAlwaysKeepsWindows</key>
@@ -75,5 +78,23 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
+plutil -lint "$APP/Contents/Info.plist"
+codesign --force --sign - "$APP"
+codesign --verify --strict "$APP"
+
 echo "готово: $APP"
 echo "запуск: open \"$APP\""
+
+if [ "${1:-}" = "--dmg" ]; then
+  mkdir "$WORK/staging"
+  ditto "$APP" "$WORK/staging/$APP_NAME.app"
+  ln -s /Applications "$WORK/staging/Applications"
+
+  DMG="yamusic-rs-macos-$ARCH.dmg"
+  hdiutil create -volname "$APP_NAME" -srcfolder "$WORK/staging" \
+    -format UDZO "$WORK/$DMG"
+  hdiutil verify "$WORK/$DMG"
+  mv -f "$WORK/$DMG" "$OUT/$DMG"
+  (cd "$OUT" && shasum -a 256 "$DMG" > "$DMG.sha256")
+  echo "образ: $OUT/$DMG"
+fi
