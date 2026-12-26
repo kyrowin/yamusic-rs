@@ -17,6 +17,7 @@ use crate::platform::sys;
 use crate::sprites::Sprite;
 
 use super::{keys, wheel, with_ctx, App, AppWindow, CTX, Icons};
+#[cfg(any(windows, target_os = "linux"))]
 use super::modals::SUPPORT_CHAT;
 #[cfg(windows)]
 use super::Theme;
@@ -876,6 +877,7 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
         }
     });
     // Пока играет трек и трей доступен, окно прячется в трей, иначе приложение закрывается.
+    #[cfg(any(windows, target_os = "linux"))]
     {
         let weak = ui.as_weak();
         let p = player.clone();
@@ -893,9 +895,10 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
             }
             quit();
         });
-        #[cfg(any(windows, target_os = "linux"))]
         install_tray(ui, player);
     }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    app.on_close(quit);
     #[cfg(not(windows))]
     {
         let weak = ui.as_weak();
