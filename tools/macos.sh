@@ -8,10 +8,10 @@ BUNDLE_ID="ru.yamusic.rs"
 EXECUTABLE="yamusic-rs"
 OUT="target/macos"
 APP="$OUT/$APP_NAME.app"
-BIN="${CARGO_TARGET_DIR:-target}/release/$EXECUTABLE"
+BIN="${2:-${CARGO_TARGET_DIR:-target}/release/$EXECUTABLE}"
 
-if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--dmg" ]; }; then
-  echo "Использование: $0 [--dmg]" >&2
+if [ "$#" -gt 2 ] || { [ "$#" -ge 1 ] && [ "$1" != "--dmg" ]; }; then
+  echo "Использование: $0 [--dmg [путь к бинарнику]]" >&2
   exit 2
 fi
 

@@ -149,6 +149,11 @@ both images on every push to `main`. A `macos-v<version from Cargo.toml>` tag pu
 a release. To build locally, run `cargo build --locked --release` followed by
 `tools/macos.sh --dmg`. The disk image appears in `target/macos`.
 
+[Upstream release checks](https://github.com/kyrowin/yamusic-rs/actions/workflows/upstream-release.yml)
+run every four hours. A new stable upstream release is merged into `main` and triggers
+publication of both DMGs. This fork's workflow files are maintained separately.
+If source files conflict, the job stops before pushing the merge to `main`.
+
 ## Platforms
 
 | System | |

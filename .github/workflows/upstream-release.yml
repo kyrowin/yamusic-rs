@@ -1,0 +1,90 @@
+name: Релизы оригинала
+
+on:
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+
+concurrency: upstream-release
+
+jobs:
+  sync:
+    if: github.repository == 'kyrowin/yamusic-rs' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - name: Проверить последний стабильный релиз
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          upstream_tag=$(gh api repos/SpolzerMod/yamusic-rs/releases/latest --jq .tag_name)
+          if [[ ! "$upstream_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Неожиданный формат тега оригинала: $upstream_tag"
+            exit 1
+          fi
+
+          release_tag="macos-$upstream_tag"
+          published=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$release_tag\" and (.draft | not)) | .tag_name")
+          if [[ -n "$published" ]]; then
+            echo "Релиз $release_tag уже опубликован"
+            exit 0
+          fi
+          echo "upstream_tag=$upstream_tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.upstream.outputs.upstream_tag != ''
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Объединить релиз оригинала с main и запустить сборку
+        if: steps.upstream.outputs.upstream_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.upstream_tag }}
+        run: |
+          release_tag="macos-$UPSTREAM_TAG"
+          git fetch --no-tags https://github.com/SpolzerMod/yamusic-rs.git "refs/tags/$UPSTREAM_TAG"
+          upstream_commit=$(git rev-parse 'FETCH_HEAD^{commit}')
+
+          if git show-ref --verify --quiet "refs/tags/$release_tag"; then
+            if ! git merge-base --is-ancestor "$upstream_commit" "$release_tag" ||
+               ! git merge-base --is-ancestor "$release_tag" HEAD; then
+              echo "::error::Тег $release_tag должен содержать $UPSTREAM_TAG и входить в main"
+              exit 1
+            fi
+          else
+            if ! git merge-base --is-ancestor "$upstream_commit" HEAD; then
+              git config user.name 'github-actions[bot]'
+              git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+              if ! git merge --no-ff --no-commit "$upstream_commit"; then
+                git rev-parse --quiet --verify MERGE_HEAD >/dev/null || exit 1
+              fi
+              # Workflows форка обновляются отдельно и остаются под его контролем.
+              git restore --source=HEAD --staged --worktree -- .github/workflows
+              conflicts=$(git diff --name-only --diff-filter=U)
+              if [[ -n "$conflicts" ]]; then
+                echo "::error::Конфликты при слиянии $UPSTREAM_TAG"
+                printf '%s\n' "$conflicts"
+                exit 1
+              fi
+              git commit -m "Обновление из SpolzerMod/yamusic-rs до $UPSTREAM_TAG"
+            fi
+
+            version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+            if [[ "$UPSTREAM_TAG" != "v$version" ]]; then
+              echo "::error::После слияния версия в Cargo.toml ($version) не совпала с $UPSTREAM_TAG"
+              exit 1
+            fi
+            git tag "$release_tag"
+            git push --atomic origin HEAD:refs/heads/main "refs/tags/$release_tag"
+          fi
+
+          gh workflow run macos.yml --ref main -f "release_tag=$release_tag"
